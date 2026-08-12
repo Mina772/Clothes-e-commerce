@@ -1,0 +1,19 @@
+{
+  "name": "fashion-ecommerce-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Enterprise-grade MERN fashion & clothing ecommerce platform (JavaScript only).",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build:client": "npm --prefix client run build",
+    "start:server": "npm --prefix server start",
+    "seed": "npm --prefix server run seed",
+    "test": "npm --prefix server test",
+    "docker:up": "docker compose up -d --build",
+    "docker:dev": "docker compose -f docker-compose.dev.yml up --build",
+    "docker:down": "docker compose down"
+  },
+  "license": "MIT"
+}

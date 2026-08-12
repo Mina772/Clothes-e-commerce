@@ -1,0 +1,59 @@
+# Production-oriented stack: MongoDB + API server + NGINX-served client.
+# Usage: docker compose up -d --build
+services:
+  mongo:
+    image: mongo:7
+    container_name: fashion_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: fashion_ecommerce
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: fashion_server
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      API_PREFIX: /api/v1
+      CLIENT_URL: http://localhost:8080
+      MONGO_URI: mongodb://mongo:27017/fashion_ecommerce
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change_me_access_secret_at_least_32_chars_long}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change_me_refresh_secret_at_least_32_chars_long}
+      JWT_RESET_SECRET: ${JWT_RESET_SECRET:-change_me_reset_secret_at_least_32_chars_long}
+      JWT_VERIFY_SECRET: ${JWT_VERIFY_SECRET:-change_me_verify_secret_at_least_32_chars_long}
+      COOKIE_SECRET: ${COOKIE_SECRET:-change_me_cookie_secret}
+      COOKIE_SECURE: "false"
+    ports:
+      - "5000:5000"
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api/v1
+    container_name: fashion_client
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "8080:80"
+
+volumes:
+  mongo_data:
+    driver: local

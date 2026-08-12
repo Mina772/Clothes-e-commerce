@@ -1,0 +1,55 @@
+# Development stack with hot reload for both server and client.
+# Usage: docker compose -f docker-compose.dev.yml up --build
+services:
+  mongo:
+    image: mongo:7
+    container_name: fashion_mongo_dev
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: fashion_ecommerce
+    volumes:
+      - mongo_data_dev:/data/db
+    ports:
+      - "27017:27017"
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile.dev
+    container_name: fashion_server_dev
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    environment:
+      NODE_ENV: development
+      PORT: 5000
+      API_PREFIX: /api/v1
+      CLIENT_URL: http://localhost:5173
+      MONGO_URI: mongodb://mongo:27017/fashion_ecommerce
+      JWT_ACCESS_SECRET: dev_access_secret_change_me_change_me
+      JWT_REFRESH_SECRET: dev_refresh_secret_change_me_change_me
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    ports:
+      - "5000:5000"
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile.dev
+    container_name: fashion_client_dev
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      VITE_API_URL: http://localhost:5000/api/v1
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+
+volumes:
+  mongo_data_dev:
+    driver: local
